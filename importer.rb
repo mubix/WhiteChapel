@@ -1,20 +1,12 @@
 #!/usr/bin/env ruby
 
-require 'bundler/setup'
-Bundler.require(:default)
+require_relative "environment"
 
 require 'rex'
-require 'tire'
 require 'rex/proto/ntlm/crypt'
 require 'digest/sha1'
 require 'digest/md5'
 CRYPT = Rex::Proto::NTLM::Crypt
-
-
-Tire.configure do
-	elasurl = File.open("elastic.conf").first || 'http://127.0.0.1:9200'
-	url("#{elasurl.chomp}/")
-end
 
 def check_unique(hashhash)
 =begin
@@ -93,13 +85,9 @@ module EnqueuePasswords
 	@queue = :passque
 
 	def self.perform(pass)
-		puts "Processing #{pass}"
 
 		if check_pass(pass)
-			puts 'Password already in DB'
 			return
-		else
-			puts 'Password no yet in DB'
 		end
 
 		Tire.index 'whitechapel-hashes' do

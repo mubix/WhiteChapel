@@ -1,59 +1,12 @@
-<div>
-	<h1>
-		Uploads
-	</h1>
-	<div class="row">
-		<div class="span5">
-			<h3>Dictionary:</h3>
-			Upload a dictionary to be processed and added
-			<form action="/upload/dictionary" method="post" accept-charset="utf-8" enctype='multipart/form-data' >
-				<div class="fileupload fileupload-new" data-provides="fileupload">
-					<div class="input-append">
-						<div class="uneditable-input span3"><i class="icon-file fileupload-exists"></i> <span class="fileupload-preview"></span></div><span class="btn btn-file"><span class="fileupload-new">Select file</span><span class="fileupload-exists">Change</span><input name="dictionary" type="file" /></span><a href="#" class="btn fileupload-exists" data-dismiss="fileupload">Remove</a>
-					</div>
-					<button type="submit" class="btn">Upload</button>
-				</div>
-			</form>
-		</div>
-
-		<div class="span5">
-			<h3>PWDump:</h3>
-			Format = Administrator:500:LMHASH:NTLMHASH:::
-			<form action="/upload/pwdump" method="post" accept-charset="utf-8" enctype='multipart/form-data' >
-				<div class="fileupload fileupload-new" data-provides="fileupload">
-					<div class="input-append">
-						<div class="uneditable-input span3"><i class="icon-file fileupload-exists"></i> <span class="fileupload-preview"></span></div><span class="btn btn-file"><span class="fileupload-new">Select file</span><span class="fileupload-exists">Change</span><input name="pwdump" type="file" /></span><a href="#" class="btn fileupload-exists" data-dismiss="fileupload">Remove</a>
-					</div>
-					<button type="submit" class="btn">Upload</button>
-				</div>
-			</form>
-		</div>
-	</div>
-	<div class="row">
-		<div class="span5">
-			<h3>Hash list:</h3>
-			Upload a dictionary to be processed and added
-			<form action="/upload/hashlist" method="post" accept-charset="utf-8" enctype='multipart/form-data' >
-				<div class="fileupload fileupload-new" data-provides="fileupload">
-					<div class="input-append">
-						<div class="uneditable-input span3"><i class="icon-file fileupload-exists"></i> <span class="fileupload-preview"></span></div><span class="btn btn-file"><span class="fileupload-new">Select file</span><span class="fileupload-exists">Change</span><input name="hashlist" type="file" /></span><a href="#" class="btn fileupload-exists" data-dismiss="fileupload">Remove</a>
-					</div>
-					<button type="submit" class="btn">Upload</button>
-				</div>
-			</form>
-		</div>
-
-		<div class="span5">
-			<h3>Shadow File:</h3>
-			Non-functioning (Right now none of the hash types in shadow files are supported)
-			<form action="/upload/shadowfile" method="post" accept-charset="utf-8" enctype='multipart/form-data' >
-				<div class="fileupload fileupload-new" data-provides="fileupload">
-					<div class="input-append">
-						<div class="uneditable-input span3"><i class="icon-file fileupload-exists"></i> <span class="fileupload-preview"></span></div><span class="btn btn-file"><span class="fileupload-new">Select file</span><span class="fileupload-exists">Change</span><input name="shadow" type="file" /></span><a href="#" class="btn fileupload-exists" data-dismiss="fileupload">Remove</a>
-					</div>
-					<button type="submit" class="btn">Upload</button>
-				</div>
-			</form>
-		</div>
-	</div>
-</div>
+<h1>Upload</h1>
+<p>Use only files you’re authorized to audit. The entire request, including form data, must fit within <%= format("%g", FormGuard::MAX_BYTES / 1024.0 / 1024) %> MiB.</p>
+<section aria-label="Upload forms">
+  <% { "dictionary" => "Dictionary", "pwdump" => "PWDump" }.each do |name, label| %>
+    <form action="/upload/<%= name %>" method="post" enctype="multipart/form-data">
+      <label for="<%= name %>"><%= label %></label>
+      <input id="<%= name %>" name="<%= name %>" type="file" required>
+      <button type="submit" aria-label="Upload <%= label %>">Upload</button>
+    </form>
+  <% end %>
+</section>
+<p class="note">Hash list and shadow file uploads are unavailable.</p>

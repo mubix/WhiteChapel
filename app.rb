@@ -1,50 +1,77 @@
 #!/usr/bin/env ruby
-#encoding: UTF-8
 
-require 'bundler/setup'
-Bundler.require(:default)
+# Rack reads this limit when its multipart parser is loaded. It also applies
+# when the request has no declared length.
+ENV["RACK_MULTIPART_PARSER_BYTESIZE_LIMIT"] ||= (16 * 1024 * 1024).to_s
 
-require	'rubygems'
-require 'sinatra'
-require 'tire'
-require 'rex'
-require 'resque/server'
-require './importer'
+require_relative "environment"
+require "sinatra"
+
+# Keep worker-only libraries out of web startup.
+autoload :EnqueuePasswords, File.expand_path("importer", __dir__)
+autoload :EnqueueBulk, File.expand_path("importer", __dir__)
 
 configure do
-	set :public_folder, Proc.new { File.join(root, "static") }
-	set :per_page, 25
+  set :run, $PROGRAM_NAME == __FILE__
+  set :bind, "127.0.0.1"
+  set :public_folder, File.join(__dir__, "static")
+  set :per_page, 25
+  set :protection, reaction: :deny
+  extra_hosts = ENV.fetch("ALLOWED_HOSTS", "").split(",").map(&:strip).reject(&:empty?)
+  set :host_authorization, permitted_hosts: %w[localhost 127.0.0.1 [::1]] + extra_hosts
+  disable :logging, :dump_errors, :show_exceptions, :method_override
+end
+
+# Reject unsafe requests before Sinatra parses any form fields.
+class FormGuard
+  MAX_BYTES = Integer(ENV.fetch("RACK_MULTIPART_PARSER_BYTESIZE_LIMIT"))
+  raise ArgumentError, "Upload limit must be positive" unless MAX_BYTES.positive?
+
+  def initialize(app)
+    @app = app
+  end
+
+  def call(env)
+    request = Rack::Request.new(env)
+    if request.post?
+      return [403, {}, ["Same-origin requests only"]] unless env["HTTP_ORIGIN"] == request.base_url
+      return [413, {}, ["Request too large"]] if request.content_length.to_i > MAX_BYTES
+      return [400, {}, ["Submit form fields in the request body"]] unless request.query_string.empty?
+    end
+    @app.call(env)
+  end
+end
+
+use FormGuard
+
+before do
+  headers "Cache-Control" => "no-store",
+          "Referrer-Policy" => "same-origin",
+          "X-Content-Type-Options" => "nosniff",
+          "Content-Security-Policy" => "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 end
 
 helpers do
-	Tire.configure do
-		elasurl = File.open("elastic.conf").first
-		url("#{elasurl.chomp}/")
-	end
+  def escape(value)
+    Rack::Utils.escape_html(value.to_s)
+  end
 
-	Tire.index 'connectivitytest' do
-		delete
-		create
-		store :title => 'One',   :tags => ['ruby'],           :published_on => '2011-01-01'
-		store :title => 'Two',   :tags => ['ruby', 'python'], :published_on => '2011-01-02'
-		delete
-	end
+  def uploaded_file(name)
+    part = params[name]
+    return part[:tempfile] if part.is_a?(Hash) && part[:tempfile].respond_to?(:read)
 
-	Tire.index 'whitechapel-hashes' do
+    @error = "Choose a file before uploading."
+    halt 400, erb(:upload)
+  end
 
-		create :mappings => {
-			:document => {
-			  :properties => {
-					:password  => { :type => 'string', :index => 'not_analyzed', :include_in_all => false },
-					:hash      => { :type => 'string', :analyzer => 'snowball'  },
-					:type      => { :type => 'string'},
-					:hashtype  => { :type => 'string'}
-				}
-			}
-		}
-	end
+  def search_field(name)
+    value = params[name]
+    return value if value.is_a?(String) && !value.strip.empty? && params[:p].to_s.match?(/\A\d{0,6}\z/)
+
+    @error = "Check your search and try again."
+    halt 400, erb(:index)
+  end
 end
-
 
 def parse_file(filedata)
 	lines = filedata.split("\n") #split out file into separate lines
@@ -94,8 +121,8 @@ get '/' do
 	erb :index
 end
 
-get '/search/pass' do
-	q = params[:q].to_s !~ /\S/ ? '*' : params[:q].to_s
+post '/search/pass' do
+	q = search_field(:q)
 	f = params[:p].to_i*settings.per_page
 
 	Resque.enqueue(EnqueuePasswords, q)
@@ -109,8 +136,8 @@ get '/search/pass' do
 	erb :search
 end
 
-get '/search/hash' do
-	h = params[:h].to_s !~ /\S/ ? '*' : params[:h].to_s
+post '/search/hash' do
+	h = search_field(:h)
 	f = params[:p].to_i*settings.per_page
 
 	@s = Tire.search( 'whitechapel-hashes' ) do |search|
@@ -128,11 +155,9 @@ get "/upload" do
 end
 
 post "/upload/dictionary" do
-	response['Connection'] = 'close'
-	wordlist = []
 	counter = 0
 	queue = []
-	dictionaryfile = params['dictionary'][:tempfile].read.split("\n")
+	dictionaryfile = uploaded_file("dictionary").read.split("\n")
 
 	dictionaryfile.each do |x|
 		queue << "#{x.chomp.force_encoding('UTF-8')}"
@@ -144,33 +169,19 @@ post "/upload/dictionary" do
 		counter += 1
 	end
 	Resque.enqueue(EnqueueBulk, queue)
-	@error = "File added to import queue.."
+	@notice = "File added to the import queue."
 	erb :upload
 end
 
 # Handle POST-request (Receive and save the uploaded file)
 post "/upload/pwdump" do
-	pwdumpoutput = params['pwdump'][:tempfile].read
+	pwdumpoutput = uploaded_file("pwdump").read
 	lines = parse_file(pwdumpoutput)
 	@results = parse_pwdump(lines)
 	erb :uploadprocessing
 end
 
-post "/upload/hashlist" do
-	@error = "Feature not finished yet..."
-	erb :upload
+not_found do
+  @error = "Page not found."
+  erb :index
 end
-
-post "/upload/shadowfile" do
-
-	@error = "Feature not finished yet..."
-	erb :upload
-end
-
-get "/*" do
-	@error = '404'
-	erb :index
-end
-
-
-# john ./johnfile.txt --show=LEFT --format=NT

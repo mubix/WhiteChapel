@@ -1,8 +1,6 @@
 #!/usr/bin/env ruby
 
-require	'rubygems'
-require 'resque'
-require './importer'
+require_relative "../importer"
 
 count = 0
 counter = 0

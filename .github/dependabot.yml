@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: bundler
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      routine-ruby-updates:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+        # Review changes to these tightly coupled legacy dependencies separately.
+        exclude-patterns: [librex, tire, rest-client, mime-types]

@@ -1,0 +1,37 @@
+<%= erb :index, layout: false %>
+<% results = @s.results %>
+<% if results.empty? %>
+  <p role="status">No results.</p>
+<% else %>
+  <h2>Results (<%= escape results.total %>)</h2>
+  <div class="results">
+    <table data-sortable>
+      <thead>
+        <tr>
+          <th scope="col">Type</th>
+          <th scope="col">Password</th>
+          <th scope="col">Hash</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% results.each do |row| %>
+          <tr>
+            <td><%= escape row['hashtype'] %></td>
+            <td><%= escape row['password'] %></td>
+            <td><%= escape row['hash'] %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <script src="/table.js" defer></script>
+  <% next_page = params[:p].to_i + 1 %>
+  <% if results.total > next_page * settings.per_page %>
+    <% field = request.path_info == "/search/pass" ? "q" : "h" %>
+    <form method="post" action="<%= escape request.path_info %>">
+      <input type="hidden" name="<%= field %>" value="<%= escape params[field] %>">
+      <input type="hidden" name="p" value="<%= next_page %>">
+      <button type="submit">Next page</button>
+    </form>
+  <% end %>
+<% end %>

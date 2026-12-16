@@ -1,39 +1,29 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
   <head>
-  	<title>White Chapel - Password Auditing Framework</title>
-    <script src="/lib/jquery-1.8.3.min.js" type="text/javascript"></script>
-    <script src="/lib/jquery.tablesorter.min.js" type="text/javascript"></script>
-    <script src="/lib/bootstrap/js/jasny-bootstrap.min.js"></script>
-    <script src="/lib/bootstrap/js/bootstrap.min.js"></script>
-    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="/lib/bootstrap/css/jasny-bootstrap.min.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= request.path_info.start_with?("/upload") ? "Upload" : "Search" %> · White Chapel</title>
+    <link rel="stylesheet" href="/app.css">
   </head>
-  <body style="padding-top: 50px;">
-
-    <div class="navbar navbar-fixed-top">
-      <div class="navbar-inner">
-        <div class="container">
-
-            <a class="brand" href="#">
-              White Chapel - Password Auditing Framework
-            </a>
-
-            <ul class="nav">
-              <li><a href="/">Home</a></li>
-              <li><a href="/upload">Upload</a></li>
-            </ul>
-        </div>
-      </div>
-    </div>
-
-
-	<div class="container">
-		<%if @error then %>
-			<div class="alert alert-error"><%=@error%></div>
-		<% end %>
-    	<%= yield %>
-	</div>
+  <body>
+    <header>
+      <nav aria-label="Main">
+        <a class="brand" href="/">
+          <svg viewBox="0 0 36 32" width="36" height="32" fill="none" aria-hidden="true">
+            <path d="M2 5v9q0 8 8 14 8-6 8-14V5m0 0v9q0 8 8 14 8-6 8-14V5" stroke="currentColor" stroke-width="3.5"/>
+            <path d="M10 4v10m16-10v10" stroke="#88bcff" stroke-width="3.5"/>
+          </svg>
+          White Chapel
+        </a>
+        <a href="/"<% unless request.path_info.start_with?("/upload") %> aria-current="page"<% end %>>Search</a>
+        <a href="/upload"<% if request.path_info.start_with?("/upload") %> aria-current="page"<% end %>>Upload</a>
+      </nav>
+    </header>
+    <main>
+      <% if @error %><p role="alert"><%= escape @error %></p><% end %>
+      <% if @notice %><p role="status"><%= escape @notice %></p><% end %>
+      <%= yield %>
+    </main>
   </body>
 </html>
-
