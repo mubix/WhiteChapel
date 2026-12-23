@@ -22,7 +22,7 @@ group :legacy do
   gem "mime-types", "~> 3.7.1"
 
   # Keep the existing API. The newest librex release is a placeholder.
-  gem "librex", "0.0.68"
+  gem "librex", "0.0.999"
 end
 
 group :test do
