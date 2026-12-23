@@ -19,7 +19,7 @@ group :legacy do
   # Tire requires rest-client 1.x and mime-types < 3. Releases 2.6 through
   # 2.99 use argument names that Ruby 3 reserves for numbered parameters.
   gem "tire", "~> 0.6.2"
-  gem "mime-types", "~> 2.5.0"
+  gem "mime-types", "~> 3.7.1"
 
   # Keep the existing API. The newest librex release is a placeholder.
   gem "librex", "0.0.999"
